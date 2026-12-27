@@ -170,3 +170,11 @@ test('lastMonth covers all local calendar days in Berlin', async () => {
     else process.env.TZ = prior;
   }
 });
+
+test('last30 includes today and exactly 29 earlier calendar dates', async () => {
+  const { els } = await loadPopup({ sync: { defaultDateRange: 'last30' } });
+  // Parse the calendar labels at UTC midnight so DST never affects day counts.
+  const first = Date.parse(els.dateFrom.value + 'T00:00:00Z');
+  const last = Date.parse(els.dateTo.value + 'T00:00:00Z');
+  assert.equal((last - first) / 86400_000 + 1, 30);
+});

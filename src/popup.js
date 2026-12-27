@@ -102,7 +102,7 @@ async function loadSettings() {
   if (range === 'currentYear') {
     elYearSelect.value = String(now.getFullYear());
   } else if (range === 'last30') {
-    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
     elDateFrom.value = localDateInput(from);
     elDateTo.value   = localDateInput(now);
     elYearSelect.value = '';
