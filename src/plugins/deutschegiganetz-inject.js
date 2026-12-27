@@ -50,7 +50,14 @@
     const match = url.match(DOWNLOAD_RE);
     if (!match) return resp;
 
-    const meta = { invoiceNumber: decodeURIComponent(match[1]), docType: match[2].toLowerCase() };
+    let invoiceNumber;
+    try {
+      invoiceNumber = decodeURIComponent(match[1]);
+    } catch {
+      // Bei ungueltiger URL die Antwort unveraendert an das Portal durchreichen.
+      return resp;
+    }
+    const meta = { invoiceNumber, docType: match[2].toLowerCase() };
 
     if (!resp.ok || resp.body === null) {
       _dispatch({ ...meta, ok: false, status: resp.status, dataUrl: null });

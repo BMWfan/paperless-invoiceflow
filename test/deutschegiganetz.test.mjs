@@ -107,3 +107,18 @@ test('inject leaves a no-content response untouched and reports no download', as
   assert.equal(events[0].ok, false);
   assert.equal(events[0].dataUrl, null);
 });
+
+test('inject ignores an invalid percent escape without consuming the page response', async () => {
+  const events = [];
+  const original = new Response('synthetic payload');
+  const sb = loadScript('src/plugins/deutschegiganetz-inject.js', {
+    fetch: async () => original,
+    document: { dispatchEvent: event => events.push(event.detail) },
+    globals: { CustomEvent },
+  });
+  const result = await sb.window.fetch('https://api.example/invoices/TEST%/download/invoice');
+  assert.equal(result, original);
+  assert.equal(result.bodyUsed, false);
+  assert.equal(await result.text(), 'synthetic payload');
+  assert.deepEqual(events, []);
+});
