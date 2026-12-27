@@ -29,7 +29,7 @@ jobs:
           VERSION=$(python3 -IB scripts/release-guards.py version)
           echo "version=$VERSION"   >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION"      >> "$GITHUB_OUTPUT"
-          echo "zip=invoiceflow-v${VERSION}.zip" >> "$GITHUB_OUTPUT"
+          echo "zip=docflow-v${VERSION}.zip" >> "$GITHUB_OUTPUT"
 
       # ─── Duplikat-Schutz ──────────────────────────────────────────────────
       - name: Abort if tag already exists or cannot be verified
@@ -91,7 +91,7 @@ jobs:
             --generate-notes \
             --verify-tag=false \
             --target "$GITHUB_SHA" \
-            "$ZIP#InvoiceFlow ${VERSION} (Chrome/Edge Extension)"
+            "$ZIP#DocFlow ${VERSION} (Chrome/Edge Extension)"
 
           echo ""
           echo "Release erstellt: $TAG"
