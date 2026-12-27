@@ -69,6 +69,11 @@ elDateTo.addEventListener('input',   () => { elYearSelect.value = ''; });
 
 // ─── Load saved settings ──────────────────────────────────────────────────────
 
+function localDateInput(date) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 async function loadSettings() {
   const s = await chrome.storage.sync.get([
     'paperlessUrl', 'paperlessToken',
@@ -97,15 +102,15 @@ async function loadSettings() {
   if (range === 'currentYear') {
     elYearSelect.value = String(now.getFullYear());
   } else if (range === 'last30') {
-    const from = new Date(now - 30 * 86400_000);
-    elDateFrom.value = from.toISOString().slice(0, 10);
-    elDateTo.value   = now.toISOString().slice(0, 10);
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30);
+    elDateFrom.value = localDateInput(from);
+    elDateTo.value   = localDateInput(now);
     elYearSelect.value = '';
   } else if (range === 'lastMonth') {
     const firstOfLast  = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastOfLast   = new Date(now.getFullYear(), now.getMonth(), 0);
-    elDateFrom.value   = firstOfLast.toISOString().slice(0, 10);
-    elDateTo.value     = lastOfLast.toISOString().slice(0, 10);
+    elDateFrom.value   = localDateInput(firstOfLast);
+    elDateTo.value     = localDateInput(lastOfLast);
     elYearSelect.value = '';
   } else if (range === 'custom') {
     elDateFrom.value = s.customFrom || '';

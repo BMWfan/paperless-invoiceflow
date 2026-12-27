@@ -222,6 +222,12 @@ window.DocFlowPlugin = (() => {
     return href.startsWith('http') ? href : baseUrl + href;
   }
 
+  // Datumseingaben sind lokale Kalendertage wie die Datumsangaben auf den Bestellkarten.
+  function _rangeDate(value) {
+    return new Date(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+      ? value + 'T00:00:00' : value);
+  }
+
   /**
    * Extrahiert alle Bestellungen aus einem Übersichts-Dokument,
    * filtert nach Zeitraum und gibt eine Liste von Invoice-Objekten zurück.
@@ -229,8 +235,8 @@ window.DocFlowPlugin = (() => {
    * werden mit documentUrl = '__DETAIL__:<url>' markiert.
    */
   function _parseOrderCards(doc, dateFrom, dateTo, baseUrl) {
-    const from    = new Date(dateFrom);
-    const to      = new Date(dateTo);
+    const from    = _rangeDate(dateFrom);
+    const to      = _rangeDate(dateTo);
     to.setHours(23, 59, 59, 999);
 
     const cards   = doc.querySelectorAll(_SELECTORS.orderCard);
@@ -387,8 +393,8 @@ window.DocFlowPlugin = (() => {
      */
     async getDocuments(dateFrom, dateTo) {
       const baseUrl   = `https://${window.location.hostname}`;
-      const yearFrom  = new Date(dateFrom).getFullYear();
-      const yearTo    = new Date(dateTo).getFullYear();
+      const yearFrom  = _rangeDate(dateFrom).getFullYear();
+      const yearTo    = _rangeDate(dateTo).getFullYear();
       const allInvoices = [];
 
       for (let year = yearTo; year >= yearFrom; year--) {

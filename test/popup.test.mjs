@@ -154,3 +154,19 @@ test('start button searches first when selection mode is on', async () => {
   assert.equal(start.config.mode, 'discover');
   assert.deepEqual(plain(start.config.shops), ['github']);
 });
+
+test('lastMonth covers all local calendar days in Berlin', async () => {
+  const prior = process.env.TZ;
+  try {
+    process.env.TZ = 'Europe/Berlin';
+    const now = new Date();
+    const { els } = await loadPopup({ sync: { defaultDateRange: 'lastMonth' } });
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    const prefix = last.getFullYear() + '-' + String(last.getMonth() + 1).padStart(2, '0');
+    assert.equal(els.dateFrom.value, prefix + '-01');
+    assert.equal(els.dateTo.value, prefix + '-' + last.getDate());
+  } finally {
+    if (prior === undefined) delete process.env.TZ;
+    else process.env.TZ = prior;
+  }
+});

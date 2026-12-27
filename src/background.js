@@ -376,8 +376,8 @@ function summarizeDocument(shopId, doc, status) {
 // ─── Shop-spezifische Navigationsfunktion für CSD-geschützte Seiten ──────────
 
 async function collectDocumentsViaNavigation(tabId, shopId, dateFrom, dateTo) {
-  const yearFrom = new Date(dateFrom).getFullYear();
-  const yearTo   = new Date(dateTo).getFullYear();
+  const yearFrom = Number(toIsoDate(dateFrom)?.slice(0, 4));
+  const yearTo   = Number(toIsoDate(dateTo)?.slice(0, 4));
   const all      = [];
 
   const baseUrls = {

@@ -303,6 +303,10 @@ elBtnSave.addEventListener('click', async () => {
     refreshSapStatus(sapConfig.startUrl);
   } else {
     await notifySapConfig(null);
+    if (elSapStatus) {
+      elSapStatus.style.display = 'none';
+      elSapStatus.textContent = '';
+    }
   }
 
   showSaveMsg(sapNote ? 'error' : 'ok', 'Gespeichert.' + sapNote);
