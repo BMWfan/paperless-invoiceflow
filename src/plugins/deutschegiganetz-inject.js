@@ -52,14 +52,17 @@
 
     const meta = { invoiceNumber: decodeURIComponent(match[1]), docType: match[2].toLowerCase() };
 
-    if (!resp.ok) {
+    if (!resp.ok || resp.body === null) {
       _dispatch({ ...meta, ok: false, status: resp.status, dataUrl: null });
       return resp;
     }
 
+    let pageResponse = resp;
     try {
       const ct = (resp.headers.get('content-type') || '').toLowerCase();
       const buf = await resp.arrayBuffer();
+      // Den verbrauchten Body schon vor der fehleranfaelligen Konvertierung ersetzen.
+      pageResponse = new Response(buf, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
 
       let dataUrl = null;
       if (ct.includes('json') || ct.includes('text/plain')) {
@@ -72,13 +75,9 @@
       }
 
       _dispatch({ ...meta, ok: !!dataUrl, status: resp.status, dataUrl });
-
-      // Seite bekommt eine funktionsgleiche, frische Response aus denselben
-      // Bytes zurueck (Original-Stream ist bereits vollstaendig verbraucht).
-      return new Response(buf, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
     } catch (err) {
       _dispatch({ ...meta, ok: false, status: resp.status, dataUrl: null });
-      return resp;
     }
+    return pageResponse;
   };
 })();

@@ -66,3 +66,44 @@ test('inject script captures download responses and hands the page an intact Res
   await patched('https://api.example/customers/me');
   assert.equal(events.length, 1, 'non-download requests are ignored');
 });
+
+for (const [label, type, body] of [
+  ['malformed JSON', 'application/json', '{"file":'],
+  ['plain error', 'text/plain', 'temporarily unavailable'],
+  ['failed PDF conversion', 'application/pdf', '%PDF-1.7 synthetic'],
+]) {
+  test(`inject preserves the page response after ${label}`, async () => {
+    const events = [];
+    const sb = loadScript('src/plugins/deutschegiganetz-inject.js', {
+      fetch: async () => new Response(body, {
+        status: 206, statusText: 'Partial Content', headers: { 'content-type': type },
+      }),
+      FileReader: class { readAsDataURL() { throw new Error('synthetic conversion failure'); } },
+      document: { dispatchEvent: event => events.push(event.detail) },
+      globals: { CustomEvent },
+    });
+    const response = await sb.window.fetch('https://api.example/invoices/TEST/download/invoice');
+    assert.equal(events.length, 1);
+    assert.equal(events[0].ok, false);
+    assert.equal(events[0].dataUrl, null);
+    assert.equal(response.bodyUsed, false);
+    assert.equal(response.status, 206);
+    assert.equal(response.statusText, 'Partial Content');
+    assert.equal(response.headers.get('content-type'), type);
+    assert.equal(await response.text(), body);
+  });
+}
+
+test('inject leaves a no-content response untouched and reports no download', async () => {
+  const events = [];
+  const original = new Response(null, { status: 204 });
+  const sb = loadScript('src/plugins/deutschegiganetz-inject.js', {
+    fetch: async () => original,
+    document: { dispatchEvent: event => events.push(event.detail) },
+    globals: { CustomEvent },
+  });
+  assert.equal(await sb.window.fetch('https://api.example/invoices/TEST/download/evn'), original);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].ok, false);
+  assert.equal(events[0].dataUrl, null);
+});
