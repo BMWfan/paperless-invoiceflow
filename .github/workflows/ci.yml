@@ -7,6 +7,7 @@ on:
       - 'fix/**'
       - 'release/**'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches:
       - 'release/**'
       - main
@@ -17,6 +18,14 @@ permissions:
 jobs:
   # ─── Statische Prüfungen ──────────────────────────────────────────────────
   validate:
+    # The isolated ADF check handles only the exact draft. Full CI runs on review.
+    if: >-
+      !(github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.event.pull_request.head.repo.id == 1259473802 && github.base_ref == 'release/0.3.0' &&
+      github.head_ref == 'adf/update-0cca8228aab60c9422c0' &&
+      github.event.pull_request.user.type == 'Bot' &&
+      github.event.pull_request.draft == true &&
+      github.event.pull_request.changed_files == 1)
     name: Validate extension
     runs-on: >-
       ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
@@ -144,6 +153,14 @@ jobs:
 
   # ─── Build-Test (gleiche Logik wie Release) ───────────────────────────────
   build:
+    # The isolated ADF check handles only the exact draft. Full CI runs on review.
+    if: >-
+      !(github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.event.pull_request.head.repo.id == 1259473802 && github.base_ref == 'release/0.3.0' &&
+      github.head_ref == 'adf/update-0cca8228aab60c9422c0' &&
+      github.event.pull_request.user.type == 'Bot' &&
+      github.event.pull_request.draft == true &&
+      github.event.pull_request.changed_files == 1)
     name: Build extension zip
     runs-on: >-
       ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
