@@ -11,14 +11,31 @@ on:
       - 'release/**'
       - main
 
+permissions:
+  contents: read
+
 jobs:
   # ─── Statische Prüfungen ──────────────────────────────────────────────────
   validate:
     name: Validate extension
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Validate manifest.json
         run: |
@@ -32,7 +49,7 @@ jobs:
       - name: Syntax-check all JS files
         run: |
           FAILED=0
-          for f in src/background.js src/content.js src/options.js src/popup.js src/plugins/*.js; do
+          for f in $(find src -name '*.js' | sort); do
             if node --check "$f" 2>&1; then
               echo "  OK  $f"
             else
@@ -42,14 +59,22 @@ jobs:
           done
           exit $FAILED
 
+      - name: Run unit tests
+        run: npm test
+
       - name: Check extension files exist
         run: |
           MISSING=0
-          for f in manifest.json popup.html options.html \
-                   src/background.js src/content.js src/paperless.js \
+          for f in manifest.json popup.html options.html offscreen.html \
+                   src/background.js src/content.js src/paperless.js src/offscreen.js \
                    src/popup.js src/options.js \
-                   src/plugins/amazon.js src/plugins/ebay.js \
-                   src/plugins/zalando.js src/plugins/mediamarkt.js src/plugins/otto.js \
+                   src/plugins/aliexpress.js src/plugins/amazon.js src/plugins/chatgpt.js \
+                   src/plugins/deutschegiganetz.js src/plugins/deutschegiganetz-inject.js \
+                   src/plugins/ebay.js src/plugins/github.js src/plugins/googleads.js \
+                   src/plugins/googlepay.js src/plugins/linkedin.js src/plugins/mediamarkt.js \
+                   src/plugins/metaads.js src/plugins/microsoft365.js src/plugins/openaiapi.js \
+                   src/plugins/otto.js src/plugins/paypal.js src/plugins/revolut.js \
+                   src/plugins/sapfiori.js src/plugins/zalando.js \
                    icons/icon16.png icons/icon48.png icons/icon128.png; do
             if [ ! -f "$f" ]; then
               echo "  MISSING: $f"
@@ -61,13 +86,21 @@ jobs:
   # ─── PR nach main: nur release/* erlaubt ─────────────────────────────────
   enforce-branch-policy:
     name: Enforce branch policy
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
 
     steps:
       - name: Source branch must be release/*
         run: |
-          SOURCE="${{ github.head_ref }}"
+          SOURCE="$GITHUB_HEAD_REF"
           echo "PR source branch: $SOURCE"
           if [[ ! "$SOURCE" =~ ^release/ ]]; then
             echo ""
@@ -82,11 +115,13 @@ jobs:
           fi
           echo "Branch policy OK: $SOURCE → main"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Version in manifest.json muss zum Branch passen
         run: |
-          SOURCE="${{ github.head_ref }}"
+          SOURCE="$GITHUB_HEAD_REF"
           BRANCH_VERSION="${SOURCE#release/}"
           MANIFEST_VERSION=$(node -e "console.log(require('./manifest.json').version)")
 
@@ -105,21 +140,37 @@ jobs:
   # ─── Build-Test (gleiche Logik wie Release) ───────────────────────────────
   build:
     name: Build extension zip
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
     needs: validate
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Use the isolated runner's Info-ZIP installation
+        if: runner.environment == 'self-hosted'
+        run: echo /opt/gh-local-ci/tools >> "$GITHUB_PATH"
 
       - name: Build zip
         run: |
           VERSION=$(node -e "console.log(require('./manifest.json').version)")
-          ZIP="invoiceflow-v${VERSION}.zip"
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || exit 1
+          ZIP="docflow-v${VERSION}.zip"
 
-          zip -r "$ZIP" \
+          zip -r -D "$ZIP" \
             manifest.json \
             popup.html \
             options.html \
+            offscreen.html \
             src/ \
             icons/icon16.png \
             icons/icon48.png \
@@ -135,8 +186,8 @@ jobs:
           unzip -l "$ZIP"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: invoiceflow-v${{ env.VERSION }}
+          name: docflow-v${{ env.VERSION }}
           path: ${{ env.ZIP }}
           retention-days: 7
