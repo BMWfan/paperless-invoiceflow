@@ -39,3 +39,15 @@ the new configuration. Until then, review outstanding proposals against the
 current target and reconcile duplicates before creating further PRs.
 
 To opt out, remove the marker and the new update entry through the same staging route. Revert any accepted launcher update separately, restoring its previously verified pin.
+
+## Offline updater check
+
+Run `python3 -IB test/check_adf_offline_test.py` and
+`python3 -IB scripts/check-adf-offline.py` before submitting a maintenance PR.
+The checker expects the exact hash-only ADF marker and an existing local launcher.
+It checks the reviewed Dependabot layout, including indentation, key order and
+double quotes around the directory and target. Blank lines, trailing spaces and
+full-line comments are allowed. Keep one weekly GitHub Actions entry for the root
+directory, with a limit of three open PRs and a target of `release/<manifest version>`.
+Review any layout or policy change together with the checker and its fixtures.
+These checks do not prove that a live updater ran or that branch rules are enforced.
