@@ -63,7 +63,7 @@ jobs:
         run: |
           ZIP="${{ steps.ver.outputs.zip }}"
 
-          zip -r "$ZIP" \
+          zip -r -D "$ZIP" \
             manifest.json \
             popup.html \
             options.html \
