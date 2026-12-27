@@ -18,10 +18,18 @@ jobs:
   # ─── Statische Prüfungen ──────────────────────────────────────────────────
   validate:
     name: Validate extension
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
@@ -73,7 +81,15 @@ jobs:
   # ─── PR nach main: nur release/* erlaubt ─────────────────────────────────
   enforce-branch-policy:
     name: Enforce branch policy
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
 
     steps:
@@ -93,7 +109,7 @@ jobs:
             exit 1
           }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
@@ -106,11 +122,19 @@ jobs:
   # ─── Build-Test (gleiche Logik wie Release) ───────────────────────────────
   build:
     name: Build extension zip
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ fromJSON((github.repository_id == '1259473802' && github.repository_owner_id == '5577540' &&
+      github.actor == 'BMWfan' && github.triggering_actor == 'BMWfan' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.user.id == 5577540 &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'push' && github.event.pusher.name == 'BMWfan') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')))
+      && '["self-hosted","Linux","X64","local-ci"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 15
     needs: validate
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
 
@@ -130,7 +154,7 @@ jobs:
           unzip -l "$ZIP"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: invoiceflow-v${{ env.VERSION }}
           path: ${{ env.ZIP }}
