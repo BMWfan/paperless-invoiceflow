@@ -72,7 +72,7 @@ redistribution before publication.
 
 ## Existing project verification
 
-Run `python3 scripts/check-adf-offline.py` for MV3, the CI-required files and JS syntax. `.github/workflows/ci.yml` remains authoritative (including branch/version policy and ZIP verification); this local check deliberately does not publish or build a release. If a selector or plugin behavior changes, add relevant synthetic fixture and browser tests and preserve existing plugin interface. The CI/release ZIP contains explicit runtime paths and excludes these development files.
+Run `python3 scripts/check-adf-offline.py` for the staged updater configuration, MV3, the CI-required files and JS syntax. Run `python3 -B -m unittest discover -s test -p 'test_*.py'` for synthetic maintenance-configuration positive and negative controls. `.github/workflows/ci.yml` remains authoritative (including branch/version policy and ZIP verification); these local checks do not qualify live updater behavior, publish or build a release. If a selector or plugin behavior changes, add relevant synthetic fixture and browser tests and preserve existing plugin interface. The CI/release ZIP contains explicit runtime paths and excludes these development files.
 
 For each implementation select a task-specific, protected behavior gate; the
 offline script is only a static/final check and is not sufficient acceptance.
